@@ -1,0 +1,104 @@
+:root {
+  /* Fondo general con degradado radial y color base */
+  background: radial-gradient(50vmax 50vmax at 85% 90%, #22d3ee30 0%, transparent 60%), var(--bg);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+/* === CONTENEDOR PRINCIPAL === */
+.calc {
+  width: min(420px, 96vw);
+  background: linear-gradient(180deg, var(--panel) 0%, var(--panel) 60%, #0e1526 100%);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 
+    0 10px 30px #0008,
+    inset 0 1px 0 #ffffff10;
+}
+
+/* === ENCABEZADO === */
+.header {
+  padding: 14px 16px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.brand {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* === PANTALLA === */
+.screen {
+  padding: 16px;
+}
+
+.display {
+    width: 100%;
+    height: 72px;
+    font: 600 32px/1.2 ui-monospace, monospace;
+    color: #e2e8f0;
+    background: #020617;
+    border: 1px solid #1f2937;
+    border-radius: 14px;
+    padding: 16px 18px;
+    text-align: right;
+}
+
+/* === TECLADO === */
+.grid {
+    display: grid;
+    gap: 10px;
+    padding: 0 16px 16px;
+    grid-template-columns: repeat(4, 1fr);
+}
+
+/* === BOTONES === */
+button {
+    border: 1px solid #1f2937;
+    border-radius: 14px;
+    height: 60px;
+    font: 600 18px/1 system-ui, sans-serif;
+    color: #e2e8f0;
+    background: #0b1220;
+    transition: transform 0.04s ease, background 0.2s ease;
+}
+
+button:active {
+    ransform: translateY(1px);
+}
+
+.op {
+    background: #0b1730;
+}
+
+.accent {
+    background: linear-gradient(180deg, var(--accent), var(--accent-2));
+    color: #002233;
+}
+
+.danger {
+    background: #3b0d0d;
+}
+
+.wide {
+    grid-column: span 2;
+}
+
+/* === PIE DE PÁGINA === */
+.footer {
+    color: var(--muted);
+    font-size: 12px;
+    padding: 0 16px 14px;
+}
+
+.kbd {
+    background: #0b1220;
+    border-radius: 8px;
+    padding: 2px 6px;
+}
