@@ -1,11 +1,28 @@
 const display = document.getElementById('display');
 
+/* ====== Utilidades ====== */
+const isOperator = ch => ['+','-','×','x','*','÷','/'].includes(ch);
+const precedence = op => (op === '+' || op === '-') ? 1 : 2;
+const toOp = op => (op === '×' || op === 'x') ? '*' : (op === '÷' ? '/' : op);
+
+function formatNumber(n) {
+    if (!isFinite(n)) return 'Error';
+    const s = Number(n).toFixed(10); // reduce ruido de flotantes
+    return s.replace(/\.0+$/,'').replace(/(\.\d*?)0+$/,'$1');
+}
+
+function canAppendDot(expr) {
+    // no permitir dos puntos en el mismo número
+    const lastNum = expr.split(/(?=[+\-×x*/÷()])/).pop();
+    return !lastNum.includes('.');
+}
+
 // Reemplaza el último operador por otro
 function replaceLastOperator(expr, value) {
     return expr.replace(/[+\-×x*/÷]$/, value);
 }
 
-// Tokeniza la expresión en números, operadores y paréntesis
+/* ====== Parser (Shunting-yard) ====== */
 function tokenize(expr) {
     const tokens = [];
     let i = 0;
@@ -13,51 +30,34 @@ function tokenize(expr) {
     while (i < expr.length) {
         const ch = expr[i];
 
-        if (ch === ' ') {
-        i++;
-        continue;
-        }
+        if (ch === ' ') { i++; continue; }
 
         if (/[0-9.]/.test(ch)) {
         let j = i + 1;
-        while (j < expr.length && /[0-9.]/.test(expr[j])) j++;
+        let dotCount = (ch === '.') ? 1 : 0;
+        while (j < expr.length && /[0-9.]/.test(expr[j])) {
+            if (expr[j] === '.') dotCount++;
+            if (dotCount > 1) break;
+            j++;
+        }
         tokens.push({ type: 'num', value: expr.slice(i, j) });
-        i = j;
-        continue;
+        i = j; continue;
         }
 
-        if (isOperator(ch)) {
-        tokens.push({ type: 'op', value: toOp(ch) });
-        i++;
-        continue;
-        }
-
-        if (ch === '(') {
-        tokens.push({ type: 'lpar' });
-        i++;
-        continue;
-        }
-
-        if (ch === ')') {
-        tokens.push({ type: 'rpar' });
-        i++;
-        continue;
-        }
+        if (isOperator(ch)) { tokens.push({ type: 'op', value: toOp(ch) }); i++; continue; }
+        if (ch === '(')   { tokens.push({ type: 'lpar' }); i++; continue; }
+        if (ch === ')')   { tokens.push({ type: 'rpar' }); i++; continue; }
 
         throw new Error('Carácter inválido');
     }
 
-    // Detecta números negativos unarios
+    // Manejo de negativo unario: -num al inicio, tras operador o tras '('
     for (let k = 0; k < tokens.length; k++) {
         if (tokens[k].type === 'op' && tokens[k].value === '-') {
         const prev = tokens[k - 1]?.type;
         const next = tokens[k + 1]?.type;
-
         if ((k === 0 || prev === 'op' || prev === 'lpar') && next === 'num') {
-            tokens.splice(k, 2, {
-            type: 'num',
-            value: String(-Number(tokens[k + 1].value))
-            });
+            tokens.splice(k, 2, { type: 'num', value: String(-Number(tokens[k + 1].value)) });
         }
         }
     }
@@ -65,17 +65,13 @@ function tokenize(expr) {
     return tokens;
 }
 
-// Convierte una expresión infija en notación polaca inversa (RPN)
 function toRPN(expr) {
     const tokens = tokenize(expr);
     const out = [];
     const ops = [];
 
     for (const t of tokens) {
-        if (t.type === 'num') {
-        out.push(t.value);
-        continue;
-        }
+        if (t.type === 'num') { out.push(t.value); continue; }
 
         if (t.type === 'op') {
         const o1 = t.value;
@@ -89,32 +85,31 @@ function toRPN(expr) {
         continue;
         }
 
-        if (t.type === 'lpar') {
-        ops.push(t);
-        continue;
-        }
+        if (t.type === 'lpar') { ops.push(t); continue; }
 
         if (t.type === 'rpar') {
         while (ops.length && ops[ops.length - 1].type !== 'lpar') {
             out.push(ops.pop().value);
         }
+        if (!ops.length) throw new Error('Paréntesis desbalanceados');
         ops.pop();
         }
     }
 
-    while (ops.length) out.push(ops.pop().value);
+    while (ops.length) {
+        const top = ops.pop();
+        if (top.type === 'lpar') throw new Error('Paréntesis desbalanceados');
+        out.push(top.value);
+    }
+
     return out;
 }
 
-// Evalúa una expresión en notación RPN
 function evalRPN(rpn) {
     const st = [];
 
     for (const t of rpn) {
-        if (!isNaN(t)) {
-        st.push(Number(t));
-        continue;
-        }
+        if (!isNaN(t)) { st.push(Number(t)); continue; }
 
         const b = st.pop();
         const a = st.pop();
@@ -129,11 +124,12 @@ function evalRPN(rpn) {
         st.push(r);
     }
 
+    if (st.length !== 1) throw new Error('Expresión inválida');
     return st[0];
 }
 
-// Evalúa la expresión completa
 function evaluate(expr) {
+    // Normaliza símbolos bonitos a operadores
     const cleaned = expr
         .replace(/x/gi, '×')
         .replace(/\//g, '÷')
@@ -145,12 +141,12 @@ function evaluate(expr) {
     return formatNumber(result);
 }
 
-// Estado inicial
+/* ====== Estado & UI ====== */
 let expr = '0';
 const setDisplay = v => (display.value = v);
 
-// Añade un valor según el botón presionado
 function append(val) {
+    // Normalización de entrada
     if (val === 'x') val = '×';
     if (val === '*') val = '×';
     if (val === '/') val = '÷';
@@ -197,19 +193,18 @@ function append(val) {
         return setDisplay(expr);
     }
 
+    // números
     expr = /^0$/.test(expr) ? String(val) : expr + String(val);
     setDisplay(expr);
 }
 
-// Eventos de botones
-document.querySelectorAll('button[data-value]').forEach(btn =>
-    btn.addEventListener('click', () => append(btn.dataset.value))
-);
+/* Eventos */
+document
+    .querySelectorAll('button[data-value]')
+    .forEach(btn => btn.addEventListener('click', () => append(btn.dataset.value)));
 
-// Soporte de teclado
 window.addEventListener('keydown', e => {
     const k = e.key;
-
     if (k >= '0' && k <= '9') return append(k);
     if (k === '.') return append('.');
     if (k === '+' || k === '-') return append(k);
@@ -221,4 +216,5 @@ window.addEventListener('keydown', e => {
     if (k === 'Escape') return append('C');
 });
 
+// Inicializa display
 setDisplay(expr);
